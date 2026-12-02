@@ -95,10 +95,10 @@ See [action.yml](action.yml) and the underlying script [`typisttech/php-matrix`]
 
 | Key | Description | Example |
 | --- | --- | --- |
-| `constraint`  | PHP constraint found in `composer.json` | `^7.3 \|\| ^8.0` |
-| `versions` | String of an array of all supported PHP versions | In `minor-only` mode, `["7.3", "7.4", "8.0", "8.1", "8.2", "8.3", "8.4"]`<br><br>In `full` mode, `["7.4.998", "7.4.999", "8.4.998", "8.4.999"]` |
-| `lowest` | Lowest supported PHP versions | In `minor-only` mode, `7.3`<br><br>In `full` mode, `7.3.0` |
-| `highest` | Highest supported PHP versions | In `minor-only` mode, `8.4`<br><br>In `full` mode, `8.4.2` |
+| `constraint`  | `require.php` constraint found in `composer.json` | `^7.3 \|\| ^8.5` |
+| `versions` | String of an array of all supported PHP versions | In `minor-only` mode, `["7.3", "7.4", "8.5", "8.6"]`<br><br>In `full` mode, `["7.3.0", "7.3.1", ..., "7.4.0", "7.4.1", ..., "8.5.0", "8.5.1", ..., "8.6.0", ..., "8.6.999"]` |
+| `lowest` | Lowest supported PHP version | In `minor-only` mode, `7.3`<br><br>In `full` mode, `7.3.0` |
+| `highest` | Highest supported PHP version | In `minor-only` mode, `8.6`<br><br>In `full` mode, `8.6.999` |
 
 > [!TIP]
 > **Hire Tang Rufus!**
