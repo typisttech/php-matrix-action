@@ -34,20 +34,20 @@ inputs:
 
 outputs:
   constraint:
-    description: The `require.php` constraint found in `composer.json`
+    description: "`require.php` constraint found in `composer.json`"
     value: ${{ fromJSON(steps.generate-matrix.outputs.matrix).constraint }}
   highest:
-    description: Highest supported PHP versions
+    description: Highest supported PHP version
     value: ${{ fromJSON(steps.generate-matrix.outputs.matrix).highest }}
   lowest:
-    description: Lowest supported PHP versions
+    description: Lowest supported PHP version
     value: ${{ fromJSON(steps.generate-matrix.outputs.matrix).lowest }}
   versions:
-    description: Array of all supported PHP versions
+    description: Array of all supported PHP version
     value: ${{ toJSON(fromJSON(steps.generate-matrix.outputs.matrix).versions) }}
 
 runs:
-  using: "composite"
+  using: composite
   steps:
     - name: Prepare Environment
       run: | # zizmor: ignore[github-env]
