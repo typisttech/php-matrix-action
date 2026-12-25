@@ -45,6 +45,20 @@ jobs:
           - false
         include:
           - runs-on: ubuntu-slim
+            composer-json: '-input.json'
+            mode: full
+            source: offline
+            case: caret-7-3
+            verify-attestation: false
+
+          - runs-on: ubuntu-slim
+            composer-json: '-V'
+            mode: full
+            source: offline
+            case: caret-7-3
+            verify-attestation: false
+
+          - runs-on: ubuntu-slim
             composer-json: sub/dir/composer.json
             mode: full
             source: offline
@@ -94,9 +108,9 @@ jobs:
 
       - name: Create fake composer.json
         run: |
-          DIR=$(dirname "$COMPOSER_JSON")
+          DIR=$(dirname -- "$COMPOSER_JSON")
           mkdir -p "${DIR}"
-          cp "local-action/testdata/${CASE}.composer.json" "${COMPOSER_JSON}"
+          cp -- "local-action/testdata/${CASE}.composer.json" "${COMPOSER_JSON}"
         env:
           COMPOSER_JSON: ${{ matrix.composer-json }}
           CASE: ${{ matrix.case }}
