@@ -102,7 +102,7 @@ runs:
     - name: Generate Matrix
       id: generate-matrix
       run: |
-        "${PHP_MATRIX}" composer --mode="${INPUT_MODE}" --source="${INPUT_SOURCE}" "${INPUT_COMPOSER_JSON}" > matrix 2>&1
+        "${PHP_MATRIX}" composer --mode="${INPUT_MODE}" --source="${INPUT_SOURCE}" -- "${INPUT_COMPOSER_JSON}" > matrix 2>&1
         retVal=$?
 
         if [ $retVal -ne 0 ]; then
