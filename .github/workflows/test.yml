@@ -314,6 +314,40 @@ jobs:
         if: steps.subject.outcome != 'failure'
         run: exit 1
 
+  repeated-invocation:
+    permissions:
+      contents: read
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: local-action
+
+      - name: Create Composer input named matrix
+        run: cp local-action/testdata/caret-7-3.composer.json matrix
+
+      - id: first
+        uses: $/
+        with:
+          composer-json: matrix
+          source: offline
+          verify-attestation: false
+
+      - id: second
+        uses: $/
+        with:
+          composer-json: local-action/testdata/exactly-7-3-5.composer.json
+          source: offline
+          verify-attestation: false
+
+      - name: Assert both constraints
+        if: steps.first.outputs.constraint != '^7.3' || steps.second.outputs.constraint != '7.3.5'
+        run: exit 1
+
+      - name: Assert Composer input was preserved
+        run: cmp local-action/testdata/caret-7-3.composer.json matrix
+
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
     needs:
@@ -321,6 +355,7 @@ jobs:
       - outputs
       - negative
       - missing
+      - repeated-invocation
     runs-on: ubuntu-slim
     steps:
       - name: Assert no required jobs were cancelled or failed
