@@ -348,6 +348,25 @@ jobs:
       - name: Assert Composer input was preserved
         run: cmp local-action/testdata/caret-7-3.composer.json matrix
 
+  generation-annotation:
+    needs: missing
+    permissions:
+      actions: read
+      checks: read
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Assert generation failure emits an error annotation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          check_run_url=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100" |
+            jq -ers '[.[].jobs[] | select(.name == "missing (ubuntu-slim, minor-only, offline)" and .conclusion == "success")]
+              | select(length == 1) | .[0].check_run_url')
+
+          gh api --paginate "${check_run_url}/annotations?per_page=100" |
+            jq -es 'any(.[][]; .annotation_level == "failure" and .message == "Unable to generate matrix")'
+
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
     needs:
@@ -356,6 +375,7 @@ jobs:
       - negative
       - missing
       - repeated-invocation
+      - generation-annotation
     runs-on: ubuntu-slim
     steps:
       - name: Assert no required jobs were cancelled or failed

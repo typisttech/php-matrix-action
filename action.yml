@@ -102,10 +102,7 @@ runs:
     - name: Generate Matrix
       id: generate-matrix
       run: |
-        "${PHP_MATRIX_DIR}/bin/php-matrix" composer --mode="${INPUT_MODE}" --source="${INPUT_SOURCE}" -- "${INPUT_COMPOSER_JSON}" > "${PHP_MATRIX_DIR}/matrix" 2>&1
-        retVal=$?
-
-        if [ $retVal -ne 0 ]; then
+        if ! "${PHP_MATRIX_DIR}/bin/php-matrix" composer --mode="${INPUT_MODE}" --source="${INPUT_SOURCE}" -- "${INPUT_COMPOSER_JSON}" > "${PHP_MATRIX_DIR}/matrix" 2>&1; then
             echo "::error::Unable to generate matrix"
             exit 1
         fi
