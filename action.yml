@@ -50,10 +50,10 @@ runs:
   using: composite
   steps:
     - name: Prepare Environment
-      run: | # zizmor: ignore[github-env]
-        mkdir -p "${RUNNER_TEMP}/php-matrix"
-        echo PHP_MATRIX_DIR="${RUNNER_TEMP}/php-matrix" >> "$GITHUB_ENV"
-        echo PHP_MATRIX="${RUNNER_TEMP}/php-matrix/bin/php-matrix" >> "$GITHUB_ENV"
+      id: prepare-environment
+      run: |
+        dir=$(mktemp -d "${RUNNER_TEMP}/php-matrix.XXXXXXXXXX")
+        echo "dir=${dir}" >> "$GITHUB_OUTPUT"
       shell: bash
 
     - name: Determine Download Pattern (Linux arm64)
@@ -79,7 +79,7 @@ runs:
     - name: Download PHP Matrix
       run: gh release download --repo typisttech/php-matrix --output php-matrix.tar.gz --pattern "${PATTERN}" "${TAG}"
       shell: bash
-      working-directory: ${{ env.PHP_MATRIX_DIR }}
+      working-directory: ${{ steps.prepare-environment.outputs.dir }}
       env:
         TAG: ${{ inputs.version }}
         GH_TOKEN: ${{ inputs.github-token }}
@@ -88,7 +88,7 @@ runs:
       if: ${{ inputs.verify-attestation == 'true' }}
       run: gh attestation verify --repo typisttech/php-matrix php-matrix.tar.gz
       shell: bash
-      working-directory: ${{ env.PHP_MATRIX_DIR }}
+      working-directory: ${{ steps.prepare-environment.outputs.dir }}
       env:
         GH_TOKEN: ${{ inputs.github-token }}
 
@@ -97,12 +97,12 @@ runs:
         mkdir bin
         tar -xvf php-matrix.tar.gz -C ./bin php-matrix
       shell: bash
-      working-directory: ${{ env.PHP_MATRIX_DIR }}
+      working-directory: ${{ steps.prepare-environment.outputs.dir }}
 
     - name: Generate Matrix
       id: generate-matrix
       run: |
-        "${PHP_MATRIX}" composer --mode="${INPUT_MODE}" --source="${INPUT_SOURCE}" "${INPUT_COMPOSER_JSON}" > matrix 2>&1
+        "${PHP_MATRIX_DIR}/bin/php-matrix" composer --mode="${INPUT_MODE}" --source="${INPUT_SOURCE}" "${INPUT_COMPOSER_JSON}" > "${PHP_MATRIX_DIR}/matrix" 2>&1
         retVal=$?
 
         if [ $retVal -ne 0 ]; then
@@ -112,11 +112,12 @@ runs:
 
         {
             echo 'matrix<<EOF'
-            cat matrix
+            cat "${PHP_MATRIX_DIR}/matrix"
             echo EOF
         } >> "$GITHUB_OUTPUT"
       shell: sh
       env:
+        PHP_MATRIX_DIR: ${{ steps.prepare-environment.outputs.dir }}
         INPUT_COMPOSER_JSON: ${{ inputs.composer-json }}
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_SOURCE: ${{ inputs.source }}
@@ -127,7 +128,7 @@ runs:
         echo "==> Setup PHP Matrix"
         echo -e "\033[32;m✓\033[0m \033[34;mphp-matrix\033[0m https://github.com/typisttech/php-matrix"
         echo "::group::$ php-matrix --version"
-        "${PHP_MATRIX}" --version
+        "${PHP_MATRIX_DIR}/bin/php-matrix" --version
         echo "::endgroup::"
 
         echo ""
@@ -141,8 +142,12 @@ runs:
         echo "Let's talk if you are hiring PHP / Ruby / Go developers."
         echo -e "\033[32;m✓\033[0m \033[34;mTang Rufus\033[0m https://typist.tech/contact"
 
-        echo ""
-        echo "::group::==> Matrix Output"
-        cat matrix
-        echo "::endgroup::"
+        if [ -f "${PHP_MATRIX_DIR}/matrix" ]; then
+            echo ""
+            echo "::group::==> Matrix Output"
+            cat "${PHP_MATRIX_DIR}/matrix"
+            echo "::endgroup::"
+        fi
       shell: bash
+      env:
+        PHP_MATRIX_DIR: ${{ steps.prepare-environment.outputs.dir }}
