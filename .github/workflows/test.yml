@@ -349,44 +349,23 @@ jobs:
         run: cmp local-action/testdata/caret-7-3.composer.json matrix
 
   generation-annotation:
+    needs: missing
     permissions:
-      contents: read
+      actions: read
+      checks: read
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Assert generation failure emits an error annotation
-        shell: ruby {0}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          require 'open3'
-          require 'tmpdir'
-          require 'yaml'
+          check_run_url=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100" |
+            jq -ers '[.[].jobs[] | select(.name == "missing (ubuntu-slim, minor-only, offline)" and .conclusion == "success")]
+              | select(length == 1) | .[0].check_run_url')
 
-          steps = YAML.load_file('action.yml').fetch('runs').fetch('steps')
-          step = steps.find { |candidate| candidate['id'] == 'generate-matrix' }
-          abort 'Generate Matrix step was not found' unless step
-
-          Dir.mktmpdir do |dir|
-            Dir.mkdir(File.join(dir, 'bin'))
-            stub = File.join(dir, 'bin', 'php-matrix')
-            File.write(stub, "#!/bin/sh\necho stub failed >&2\nexit 42\n")
-            File.chmod(0o755, stub)
-
-            env = {
-              'PHP_MATRIX_DIR' => dir,
-              'GITHUB_OUTPUT' => File.join(dir, 'output'),
-              'INPUT_COMPOSER_JSON' => 'composer.json',
-              'INPUT_MODE' => 'minor-only',
-              'INPUT_SOURCE' => 'offline',
-            }
-            output, status = Open3.capture2(env, 'sh', '-e', '-c', step.fetch('run'))
-            unless status.exitstatus == 1 && output.lines.map(&:chomp).include?('::error::Unable to generate matrix')
-              abort "Expected exit 1 and the error annotation. Got #{status} and #{output.inspect}."
-            end
-            abort 'Expected the failing stub to run' unless File.read(File.join(dir, 'matrix')) == "stub failed\n"
-          end
+          gh api --paginate "${check_run_url}/annotations?per_page=100" |
+            jq -es 'any(.[][]; .annotation_level == "failure" and .message == "Unable to generate matrix")'
 
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
