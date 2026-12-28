@@ -349,23 +349,55 @@ jobs:
         run: cmp local-action/testdata/caret-7-3.composer.json matrix
 
   generation-annotation:
-    needs: missing
+    needs: [missing, negative]
     permissions:
       actions: read
-      checks: read
+    strategy:
+      matrix:
+        job-name:
+          - missing (ubuntu-slim, minor-only, offline)
+          - negative (ubuntu-slim, minor-only, offline, invalid-json)
     runs-on: ubuntu-24.04
     steps:
       - name: Assert generation failure emits an error annotation
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          JOB_NAME: ${{ matrix.job-name }}
         run: |
-          check_run_url=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100" |
-            jq -ers '[.[].jobs[] | select(.name == "missing (ubuntu-slim, minor-only, offline)" and .conclusion == "success")]
-              | select(length == 1) | .[0].check_run_url')
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
 
-          gh api --paginate "${check_run_url}/annotations?per_page=100" |
-            jq -es 'any(.[][]; .annotation_level == "failure" and .message == "Unable to generate matrix")'
+          gh_api() {
+            local attempt status
+            for attempt in 1 2 3; do
+              # Truncate partial responses before retrying a failed page.
+              if gh api "$@" > "$tmp/response" 2> "$tmp/error"; then
+                return 0
+              else
+                status=$?
+              fi
+              cat "$tmp/error" >&2
+              if [ "$attempt" -eq 3 ] || ! grep -Eq '(^gh: |\()HTTP 5[0-9]{2}(\)|$)' "$tmp/error"; then
+                return "$status"
+              fi
+              sleep "$((attempt * 2))"
+            done
+          }
+
+          gh_api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50"
+          job_id=$(jq -ers --arg name "$JOB_NAME" '
+            [.[].jobs[] | select(.name == $name and .conclusion == "success")]
+            | if length == 1 then .[0].id else error("Expected one successful job: " + $name) end
+          ' "$tmp/response")
+
+          # continue-on-error can leave the Checks API empty. Match the runner's
+          # error line in the completed job log, excluding echoed shell commands.
+          gh_api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job_id/logs"
+          if ! grep -Eq '^[^ ]+Z ##\[error\]Unable to generate matrix[[:space:]]*$' "$tmp/response"; then
+            echo "Missing generation error in $JOB_NAME (job $job_id)" >&2
+            exit 1
+          fi
 
   wait-for-all-test:
     if: cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
