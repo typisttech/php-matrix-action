@@ -62,7 +62,7 @@ See [action.yml](action.yml) and the underlying script [`typisttech/php-matrix`]
       #   - `offline`: Use [hardcoded releases] information
       #
       # [php.net]: https://www.php.net/releases/index.php
-      # [hardcoded releases]: https://github.com/typisttech/php-matrix/blob/main/resources/all-versions.json
+      # [hardcoded releases]: https://github.com/typisttech/php-matrix/blob/main/data/all-versions.json
       #
       # Default: auto
       source: offline
