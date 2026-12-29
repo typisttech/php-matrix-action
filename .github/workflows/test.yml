@@ -338,11 +338,24 @@ jobs:
         uses: $/
         with:
           composer-json: local-action/testdata/exactly-7-3-5.composer.json
+          mode: full
           source: offline
           verify-attestation: false
 
-      - name: Assert both constraints
-        if: steps.first.outputs.constraint != '^7.3' || steps.second.outputs.constraint != '7.3.5'
+      - name: Assert first invocation outputs
+        if: >-
+          steps.first.outputs.constraint != '^7.3' ||
+          steps.first.outputs.versions != toJSON(fromJSON('["7.3","7.4"]')) ||
+          steps.first.outputs.lowest != '7.3' ||
+          steps.first.outputs.highest != '7.4'
+        run: exit 1
+
+      - name: Assert second invocation outputs
+        if: >-
+          steps.second.outputs.constraint != '7.3.5' ||
+          steps.second.outputs.versions != toJSON(fromJSON('["7.3.5"]')) ||
+          steps.second.outputs.lowest != '7.3.5' ||
+          steps.second.outputs.highest != '7.3.5'
         run: exit 1
 
       - name: Assert Composer input was preserved
