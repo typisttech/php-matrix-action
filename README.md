@@ -69,12 +69,12 @@ See [action.yml](action.yml) and the underlying script [`typisttech/php-matrix`]
 
       # PHP Matrix version
       #
-      # The version of [php-matrix] to use. Leave blank for latest. For example: v1.0.2
+      # The version of [php-matrix] to use. Leave blank for latest. For example: v2.2.0
       #
       # [php-matrix]: https://github.com/typisttech/php-matrix
       #
       # Default: ''
-      version: v1.0.2
+      version: v2.2.0
 
       # Verify Attestation
       #
